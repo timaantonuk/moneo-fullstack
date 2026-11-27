@@ -70,3 +70,37 @@ Enjoy using **Moneo** for managing your finances effectively! 🚀
 🔗 **Live Preview**: [Moneo App](https://moneoapp.netlify.app/)
 
 
+
+## Backend setup and availability
+
+Use Node.js 22 or newer. Copy `backend/.env.example` to `backend/.env` and
+configure `MONGO_URI` and `JWT_SECRET`, then run:
+
+```sh
+cd backend
+npm ci
+npm test
+npm start
+```
+
+On Render, keep those values in the service's Environment settings, use
+`backend` as the root directory, `npm ci` as the build command, and `npm start`
+as the start command. Set the Health Check Path to `/healthz`.
+
+The server connects to MongoDB before listening. It retries initial connection
+failures five times, with a five-second pause between attempts, and exits with
+an error if it cannot connect. This lets the host restart a failed process.
+After a connection drops, Mongoose reconnects automatically; API routes and
+health checks return HTTP 503 with `Retry-After: 5` while disconnected.
+
+If Atlas was paused after inactivity, resume the existing cluster in Atlas and
+wait for its connection hostname to resolve before restarting the Render service.
+A `querySrv ENOTFOUND` error refers to DNS resolution, while a
+`users.findOne() buffering timed out` error means a query ran without a database
+connection. See the [Mongoose connection documentation](https://mongoosejs.com/docs/connections.html)
+for initial connection and reconnection behavior. Preserve the database name in
+the existing connection URI: a URI without a database path uses `test`, which is
+where this project's existing collections were created.
+
+Environment files contain credentials and are excluded from Git; only the
+placeholder `.env.example` is tracked.

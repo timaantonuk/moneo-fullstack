@@ -13,6 +13,10 @@ router.post("/register", async (req, res) => {
   try {
     const { fullName, email, password } = req.body
 
+    if (!fullName || !email || !password) {
+      return res.status(400).json({ message: "Full name, email and password are required" })
+    }
+
     // Check if user already exists
     const existingUser = await User.findOne({ email })
     if (existingUser) {
@@ -80,7 +84,13 @@ router.post("/login", async (req, res) => {
     // Send token and user data
     res.json({
       token,
-      user: { fullName: user.fullName, email: user.email, avatar: user.avatar || avatarUrl }
+      user: {
+        _id: user._id,
+        fullName: user.fullName,
+        email: user.email,
+        avatar: user.avatar || null,
+        language: user.language,
+      }
     })
   } catch (err) {
     res.status(500).json({ message: "Error logging in", error: err.message })

@@ -1,45 +1,24 @@
-import express from "express"
+import "dotenv/config"
 import mongoose from "mongoose"
-import dotenv from "dotenv"
-import cors from "cors"
-import authRoutes from "./routes/auth.js"
-import checkAuth from "./middleware/authMiddleware.js"
-import transactionRoutes from "./routes/transactions.js"
-import goalRoutes from "./routes/goals.js"
-import profileRoutes from "./routes/profile.js"
-import errorHandler from "./middleware/errorHandler.js"
-
-
-dotenv.config()
-
-const app = express()
-
-
-
-app.use(cors())
-app.use(express.json())
-app.use("/api/auth", authRoutes)
-app.use("/api/transactions", transactionRoutes)
-app.use("/api/goals", goalRoutes)
-app.use("/api/profile", profileRoutes)
-app.use(errorHandler)
-
-
+import { connectDatabase } from "./database.js"
+import { createApp } from "./app.js"
 
 const PORT = process.env.PORT || 5050
 
-
-mongoose
-    .connect(process.env.MONGO_URI)
-    .then(() => console.log("✅ MongoDB Connected"))
-    .catch(err => console.log("❌ MongoDB Connection Error:", err))
-
-app.get("/", (req, res) => {
-  res.send("API is working! 🚀")
+mongoose.connection.on("error", error => {
+  console.error(`MongoDB connection error (${error.name})`)
+})
+mongoose.connection.on("disconnected", () => {
+  console.warn("MongoDB disconnected; API requests will return 503 until reconnected")
 })
 
-app.get("/api/protected", checkAuth, (req, res) => {
-  res.json({ message: "This is a protected route", userId: req.userId })
-})
-
-app.listen(PORT, () => console.log(`✅ Server started on port ${PORT}`))
+try {
+  if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET is required")
+  await connectDatabase(process.env.MONGO_URI)
+  console.log("✅ MongoDB Connected")
+  createApp().listen(PORT, () => console.log(`✅ Server started on port ${PORT}`))
+} catch (error) {
+  console.error(`❌ Server startup failed: ${error.message}`)
+  await mongoose.disconnect()
+  process.exitCode = 1
+}
